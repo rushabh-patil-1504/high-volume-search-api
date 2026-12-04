@@ -1,31 +1,28 @@
 import dotenv from "dotenv";
 import app from "./app.js";
+import { testDatabaseConnection } from "./config/database.js";
 
 dotenv.config();
 
 const PORT = process.env.PORT || 5000;
 
-const server = app.listen(PORT, () => {
-    console.log("-----------------------------------");
-    console.log(" High-volume Search API");
-    console.log("-----------------------------------");
-    console.log(`Server running on port ${PORT}`);
-    console.log(`Environment: ${process.env.NODE_ENV || "development"}`);
-    console.log("-----------------------------------");
-});
+const startServer = async () => {
+    try {
+        await testDatabaseConnection();
 
-// Handle unexpected server errors
-server.on("error", (error) => {
-    console.error("Server error:", error);
-    process.exit(1);
-});
+        app.listen(PORT, () => {
+            console.log("-----------------------------------");
+            console.log(" High-volume Search API");
+            console.log("-----------------------------------");
+            console.log(`Server running on port ${PORT}`);
+            console.log(`Environment: ${process.env.NODE_ENV || "development"}`);
+            console.log("-----------------------------------");
+        });
 
-// Graceful shutdown
-process.on("SIGTERM", () => {
-    console.log("SIGTERM received. Shutting down server.");
+    } catch (error) {
+        console.error("Unable to start application:", error.message);
+        process.exit(1);
+    }
+};
 
-    server.close(() => {
-        console.log("Server closed.");
-        process.exit(0);
-    });
-});
+startServer();
