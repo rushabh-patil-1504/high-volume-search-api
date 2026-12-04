@@ -9,7 +9,8 @@
     "dev": "nodemon src/server.js",
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
     "test:watch": "npm test -- --watch",
-    "test:coverage": "npm test -- --coverage"
+    "test:coverage": "npm test -- --coverage",
+    "db:migrate": "node scripts/migrate.js"
   },
   "engines": {
     "node": ">=20"
