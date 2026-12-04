@@ -1,0 +1,17 @@
+{
+  "name": "high-volume-search-api",
+  "version": "1.0.0",
+  "description": "High-volume delivery search API for Logisticshigh",
+  "main": "src/server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "nodemon src/server.js",
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
+    "test:watch": "npm test -- --watch",
+    "test:coverage": "npm test -- --coverage"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
