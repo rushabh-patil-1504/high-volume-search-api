@@ -3,41 +3,52 @@ import cors from "cors";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 
+import authRoutes from "./routes/auth.routes.js";
+
+import {
+    notFoundHandler,
+    errorHandler
+} from "./middleware/error.middleware.js";
+
 const app = express();
 
 // Security middleware
 app.use(helmet());
 
-// CORS configuration
 app.use(cors());
 
-// Parse JSON requests
-app.use(express.json({ limit: "1mb" }));
+app.use(express.json({
+    limit: "1mb"
+}));
 
-// Rate limiting
+// General API rate limiter
 const limiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     limit: 100,
     standardHeaders: "draft-8",
-    legacyHeaders: false,
-    message: {
-        success: false,
-        error: {
-            code: "RATE_LIMIT_EXCEEDED",
-            message: "Too many requests. Please try again later."
-        }
-    }
+    legacyHeaders: false
 });
 
 app.use("/api", limiter);
 
-// Health check endpoint
+// Health check
 app.get("/api/v1/health", (req, res) => {
+
     res.status(200).json({
         success: true,
         message: "High-volume Search API is running",
         timestamp: new Date().toISOString()
     });
+
 });
+
+// Authentication routes
+app.use("/api/v1/auth", authRoutes);
+
+// 404 handler
+app.use(notFoundHandler);
+
+// Global error handler
+app.use(errorHandler);
 
 export default app;
