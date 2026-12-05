@@ -55,6 +55,27 @@ class DeliveryController {
 
         }
     }
+
+    async updateDeliveryStatus(req, res, next) {
+    try {
+        const result = await deliveryService.updateDeliveryStatus({
+            deliveryId: req.validated.params.id,
+            newStatus: req.validated.body.status,
+            changedBy: req.user.id,
+            notes: req.validated.body.notes,
+            ipAddress: req.ip
+        });
+
+        res.status(200).json({
+            success: true,
+            message: "Delivery status updated successfully",
+            data: result
+        });
+
+    } catch (error) {
+        next(error);
+    }
+}
 }
 
 export default new DeliveryController();

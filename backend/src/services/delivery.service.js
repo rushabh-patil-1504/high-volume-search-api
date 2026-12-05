@@ -87,6 +87,30 @@ class DeliveryService {
 
         return delivery;
     }
+
+    async updateDeliveryStatus({
+    deliveryId,
+    newStatus,
+    changedBy,
+    notes,
+    ipAddress
+}) {
+    if (!changedBy) {
+        throw new AppError(
+            "Authenticated user information is missing",
+            401,
+            "UNAUTHORIZED"
+        );
+    }
+
+    return await deliveryRepository.updateDeliveryStatus({
+        deliveryId,
+        newStatus,
+        changedBy,
+        notes,
+        ipAddress
+    });
+}
 }
 
 export default new DeliveryService();

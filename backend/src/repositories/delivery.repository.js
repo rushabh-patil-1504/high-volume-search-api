@@ -1,4 +1,5 @@
 import pool from "../config/database.js";
+import AppError from "../utils/AppError.js";
 
 class DeliveryRepository {
 
@@ -149,6 +150,108 @@ class DeliveryRepository {
 
         return rows[0] || null;
     }
+
+    async updateDeliveryStatus({
+    deliveryId,
+    newStatus,
+    changedBy,
+    notes,
+    ipAddress
+}) {
+    const connection = await pool.getConnection();
+
+    try {
+        await connection.beginTransaction();
+
+        // 1. Lock the delivery record.
+        const [rows] = await connection.execute(
+            `SELECT id, status
+             FROM deliveries
+             WHERE id = ?
+             FOR UPDATE`,
+            [deliveryId]
+        );
+
+        if (rows.length === 0) {
+            throw new AppError(
+                "Delivery record not found",
+                404,
+                "DELIVERY_NOT_FOUND"
+            );
+        }
+
+        const delivery = rows[0];
+        const oldStatus = delivery.status;
+
+        // 2. Check allowed status transitions.
+        const allowedTransitions = {
+            pending: ["assigned", "cancelled"],
+            assigned: ["picked_up", "cancelled"],
+            picked_up: ["in_transit", "failed"],
+            in_transit: ["out_for_delivery", "failed"],
+            out_for_delivery: ["delivered", "failed"],
+            delivered: [],
+            failed: [],
+            cancelled: []
+        };
+
+        if (!allowedTransitions[oldStatus]?.includes(newStatus)) {
+            throw new AppError(
+                `Cannot change status from ${oldStatus} to ${newStatus}`,
+                400,
+                "INVALID_STATUS_TRANSITION"
+            );
+        }
+
+        // 3. Update delivery.
+        await connection.execute(
+            `UPDATE deliveries
+             SET status = ?, updated_by = ?, updated_at = CURRENT_TIMESTAMP
+             WHERE id = ?`,
+            [newStatus, changedBy, deliveryId]
+        );
+
+        // 4. Insert status history.
+        await connection.execute(
+            `INSERT INTO delivery_status_history
+             (delivery_id, old_status, new_status, changed_by, notes)
+             VALUES (?, ?, ?, ?, ?)`,
+            [deliveryId, oldStatus, newStatus, changedBy, notes || null]
+        );
+
+        // 5. Insert audit log.
+        await connection.execute(
+            `INSERT INTO audit_logs
+             (entity_type, entity_id, action, field_name,
+              old_value, new_value, changed_by, ip_address)
+             VALUES (?, ?, 'UPDATE', ?, ?, ?, ?, ?)`,
+            [
+                "delivery",
+                deliveryId,
+                "status",
+                JSON.stringify(oldStatus),
+                JSON.stringify(newStatus),
+                changedBy,
+                ipAddress || null
+            ]
+        );
+
+        await connection.commit();
+
+        return {
+            deliveryId,
+            previousStatus: oldStatus,
+            newStatus
+        };
+
+    } catch (error) {
+        await connection.rollback();
+        throw error;
+
+    } finally {
+        connection.release();
+    }
+}
 }
 
 export default new DeliveryRepository();

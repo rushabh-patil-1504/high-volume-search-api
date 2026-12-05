@@ -99,3 +99,24 @@ export const deliveryIdSchema = z.object({
     })
 
 });
+
+export const updateDeliveryStatusSchema = z.object({
+    params: z.object({
+        id: z.coerce.number().int().positive()
+    }),
+
+    body: z.object({
+        status: z.enum([
+            "pending",
+            "assigned",
+            "picked_up",
+            "in_transit",
+            "out_for_delivery",
+            "delivered",
+            "failed",
+            "cancelled"
+        ]),
+
+        notes: z.string().trim().max(500).optional()
+    }).strict()
+});

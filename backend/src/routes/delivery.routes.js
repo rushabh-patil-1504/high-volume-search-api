@@ -8,7 +8,8 @@ import validate from "../middleware/validate.middleware.js";
 
 import {
     searchDeliverySchema,
-    deliveryIdSchema
+    deliveryIdSchema,
+    updateDeliveryStatusSchema
 } from "../validators/delivery.validator.js";
 
 const router = express.Router();
@@ -28,6 +29,12 @@ router.get(
     "/:id",
     validate(deliveryIdSchema),
     deliveryController.getDeliveryById
+);
+
+router.patch(
+    "/:id/status",
+    validate(updateDeliveryStatusSchema),
+    deliveryController.updateDeliveryStatus
 );
 
 export default router;
