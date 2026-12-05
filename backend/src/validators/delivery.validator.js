@@ -19,31 +19,12 @@ const priorities = [
 ];
 
 export const searchDeliverySchema = z.object({
-
     query: z.object({
-
-        search: z.string()
-            .trim()
-            .min(1)
-            .max(100)
-            .optional(),
-
-        city: z.string()
-            .trim()
-            .min(2)
-            .max(100)
-            .optional(),
-
-        status: z.enum(statuses)
-            .optional(),
-
-        priority: z.enum(priorities)
-            .optional(),
-
-        partnerId: z.coerce.number()
-            .int()
-            .positive()
-            .optional(),
+        search: z.string().trim().min(1).max(100).optional(),
+        city: z.string().trim().min(2).max(100).optional(),
+        status: z.enum(statuses).optional(),
+        priority: z.enum(priorities).optional(),
+        partnerId: z.coerce.number().int().positive().optional(),
 
         startDate: z.string()
             .regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -53,30 +34,22 @@ export const searchDeliverySchema = z.object({
             .regex(/^\d{4}-\d{2}-\d{2}$/)
             .optional(),
 
-        sortBy: z.enum([
-            "created_at",
-            "tracking_number"
-        ]).default("created_at"),
+        sortBy: z.enum(["created_at", "tracking_number"])
+            .default("created_at"),
 
-        sortOrder: z.enum([
-            "asc",
-            "desc"
-        ]).default("desc"),
-
-        page: z.coerce.number()
-            .int()
-            .min(1)
-            .default(1),
+        sortOrder: z.enum(["asc", "desc"])
+            .default("desc"),
 
         limit: z.coerce.number()
             .int()
             .min(1)
             .max(100)
-            .default(20)
+            .default(20),
 
+        cursor: z.string().optional()
     }).strict().superRefine((data, ctx) => {
 
-        const isValidDate = (value) => {
+        const isValidDate = value => {
             if (!value) return true;
 
             const date = new Date(`${value}T00:00:00Z`);
@@ -112,9 +85,7 @@ export const searchDeliverySchema = z.object({
                 message: "End date must be after or equal to start date"
             });
         }
-
     })
-
 });
 
 export const deliveryIdSchema = z.object({

@@ -2,144 +2,126 @@ import pool from "../config/database.js";
 
 class DeliveryRepository {
 
-    async searchDeliveries(filters) {
+   async searchDeliveries(filters) {
+    const {
+        search,
+        city,
+        status,
+        priority,
+        partnerId,
+        startDate,
+        endDate,
+        sortBy,
+        sortOrder,
+        limit,
+        cursorData
+    } = filters;
 
-        const {
-            search,
-            city,
-            status,
-            priority,
-            partnerId,
-            startDate,
-            endDate,
-            sortBy,
-            sortOrder,
-            limit,
-            offset
-        } = filters;
+    const conditions = [];
+    const params = [];
 
-        let conditions = [];
-        let params = [];
-
-        // Full-text search
-        if (search) {
-            conditions.push(`
-                MATCH(
-                    d.recipient_name,
-                    d.delivery_address,
-                    d.package_description
-                )
-                AGAINST (? IN NATURAL LANGUAGE MODE)
-            `);
-
-            params.push(search);
-        }
-
-        // City filter
-        if (city) {
-            conditions.push("d.city = ?");
-            params.push(city);
-        }
-
-        // Status filter
-        if (status) {
-            conditions.push("d.status = ?");
-            params.push(status);
-        }
-
-        // Priority filter
-        if (priority) {
-            conditions.push("d.priority = ?");
-            params.push(priority);
-        }
-
-        // Delivery partner filter
-        if (partnerId) {
-            conditions.push("d.delivery_partner_id = ?");
-            params.push(partnerId);
-        }
-
-        // Start date filter
-        if (startDate) {
-            conditions.push("d.created_at >= ?");
-            params.push(`${startDate} 00:00:00`);
-        }
-
-        // End date filter
-        if (endDate) {
-            conditions.push("d.created_at < DATE_ADD(?, INTERVAL 1 DAY)");
-            params.push(endDate);
-        }
-
-        const whereClause = conditions.length
-            ? `WHERE ${conditions.join(" AND ")}`
-            : "";
-
-        // Sorting whitelist
-        const sortColumns = {
-            created_at: "d.created_at",
-            tracking_number: "d.tracking_number"
-        };
-
-        const sortColumn =
-            sortColumns[sortBy] || "d.created_at";
-
-        const order =
-            sortOrder === "asc" ? "ASC" : "DESC";
-
-        // Count matching records
-        const countQuery = `
-            SELECT COUNT(*) AS total
-            FROM deliveries d
-            ${whereClause}
-        `;
-
-        const [countResult] = await pool.execute(
-            countQuery,
-            params
-        );
-
-        const total = Number(countResult[0].total);
-
-        // Fetch matching records
-        const dataQuery = `
-            SELECT
-                d.id,
-                d.tracking_number,
-                d.customer_id,
-                d.delivery_partner_id,
+    if (search) {
+        conditions.push(`
+            MATCH(
                 d.recipient_name,
-                d.recipient_phone,
                 d.delivery_address,
-                d.city,
-                d.postal_code,
-                d.package_description,
-                d.weight,
-                d.status,
-                d.priority,
-                d.created_at,
-                d.updated_at
-
-            FROM deliveries d
-
-            ${whereClause}
-
-            ORDER BY ${sortColumn} ${order}, d.id DESC
-
-            LIMIT ? OFFSET ?
-        `;
-
-        const [rows] = await pool.execute(
-            dataQuery,
-            [...params, limit, offset]
-        );
-
-        return {
-            deliveries: rows,
-            total
-        };
+                d.package_description
+            )
+            AGAINST (? IN NATURAL LANGUAGE MODE)
+        `);
+        params.push(search);
     }
 
+    if (city) {
+        conditions.push("d.city = ?");
+        params.push(city);
+    }
+
+    if (status) {
+        conditions.push("d.status = ?");
+        params.push(status);
+    }
+
+    if (priority) {
+        conditions.push("d.priority = ?");
+        params.push(priority);
+    }
+
+    if (partnerId) {
+        conditions.push("d.delivery_partner_id = ?");
+        params.push(partnerId);
+    }
+
+    if (startDate) {
+        conditions.push("d.created_at >= ?");
+        params.push(`${startDate} 00:00:00`);
+    }
+
+    if (endDate) {
+        conditions.push("d.created_at < DATE_ADD(?, INTERVAL 1 DAY)");
+        params.push(endDate);
+    }
+
+    const sortColumns = {
+        created_at: "d.created_at",
+        tracking_number: "d.tracking_number"
+    };
+
+    const sortColumn = sortColumns[sortBy];
+    const order = sortOrder === "asc" ? "ASC" : "DESC";
+    const comparison = sortOrder === "asc" ? ">" : "<";
+
+    if (cursorData) {
+        conditions.push(
+            `(${sortColumn}, d.id) ${comparison} (?, ?)`
+        );
+
+        params.push(cursorData.value, cursorData.id);
+    }
+
+    const whereClause = conditions.length
+        ? `WHERE ${conditions.join(" AND ")}`
+        : "";
+
+    const query = `
+        SELECT
+            d.id,
+            d.tracking_number,
+            d.customer_id,
+            d.delivery_partner_id,
+            d.recipient_name,
+            d.recipient_phone,
+            d.delivery_address,
+            d.city,
+            d.postal_code,
+            d.package_description,
+            d.weight,
+            d.status,
+            d.priority,
+            d.created_at,
+            d.updated_at
+        FROM deliveries d
+        ${whereClause}
+        ORDER BY ${sortColumn} ${order}, d.id ${order}
+        LIMIT ?
+    `;
+
+    const [rows] = await pool.execute(
+        query,
+        [...params, limit + 1]
+    );
+
+    const hasNextPage = rows.length > limit;
+
+    if (hasNextPage) {
+        rows.pop();
+    }
+
+    return {
+        deliveries: rows,
+        hasNextPage
+    };
+}
     async findDeliveryById(deliveryId) {
 
         const [rows] = await pool.execute(
