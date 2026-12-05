@@ -2,7 +2,7 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
-
+import deliveryRoutes from "./routes/delivery.routes.js";
 import authRoutes from "./routes/auth.routes.js";
 
 import {
@@ -45,6 +45,8 @@ app.get("/api/v1/health", (req, res) => {
 // Authentication routes
 app.use("/api/v1/auth", authRoutes);
 
+//Delivery routes
+app.use("/api/v1/deliveries", deliveryRoutes);
 // 404 handler
 app.use(notFoundHandler);
 
