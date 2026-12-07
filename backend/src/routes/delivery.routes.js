@@ -36,5 +36,9 @@ router.patch(
     validate(updateDeliveryStatusSchema),
     deliveryController.updateDeliveryStatus
 );
-
+router.get(
+    "/:id/history",
+    validate(deliveryIdSchema),
+    deliveryController.getDeliveryHistory
+);
 export default router;

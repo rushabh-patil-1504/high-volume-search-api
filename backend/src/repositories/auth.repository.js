@@ -36,6 +36,26 @@ class AuthRepository {
 
         return rows[0] || null;
     }
+    async getDeliveryHistory(deliveryId) {
+    const [rows] = await pool.execute(
+        `SELECT
+            h.id,
+            h.delivery_id,
+            h.old_status,
+            h.new_status,
+            h.changed_by,
+            u.name AS changed_by_name,
+            h.changed_at,
+            h.notes
+         FROM delivery_status_history h
+         LEFT JOIN users u ON h.changed_by = u.id
+         WHERE h.delivery_id = ?
+         ORDER BY h.changed_at DESC, h.id DESC`,
+        [deliveryId]
+    );
+
+    return rows;
+}
 }
 
 export default new AuthRepository();

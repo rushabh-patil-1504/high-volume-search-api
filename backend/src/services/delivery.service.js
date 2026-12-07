@@ -111,6 +111,20 @@ class DeliveryService {
         ipAddress
     });
 }
+
+    async getDeliveryHistory(deliveryId) {
+    const delivery = await deliveryRepository.findDeliveryById(deliveryId);
+
+    if (!delivery) {
+        throw new AppError(
+            "Delivery record not found",
+            404,
+            "DELIVERY_NOT_FOUND"
+        );
+    }
+
+    return await deliveryRepository.getDeliveryHistory(deliveryId);
+}
 }
 
 export default new DeliveryService();
