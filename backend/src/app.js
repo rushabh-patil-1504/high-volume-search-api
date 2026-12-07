@@ -4,7 +4,8 @@ import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import deliveryRoutes from "./routes/delivery.routes.js";
 import authRoutes from "./routes/auth.routes.js";
-
+import swaggerUi from "swagger-ui-express";
+import swaggerDocument from "./config/swagger.js";
 import {
     notFoundHandler,
     errorHandler
@@ -47,10 +48,18 @@ app.use("/api/v1/auth", authRoutes);
 
 //Delivery routes
 app.use("/api/v1/deliveries", deliveryRoutes);
+
+app.use(
+    "/api-docs",
+    swaggerUi.serve,
+    swaggerUi.setup(swaggerDocument)
+);
 // 404 handler
 app.use(notFoundHandler);
 
 // Global error handler
 app.use(errorHandler);
+
+
 
 export default app;
